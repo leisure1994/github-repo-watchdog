@@ -1,0 +1,13 @@
+{
+  "feishu_webhook": "https://open.feishu.cn/open-apis/bot/v2/hook/YOUR_WEBHOOK_TOKEN",
+  "repos": [
+    {
+      "owner": "owner-name",
+      "repo": "repo-name",
+      "event_types": ["stars", "forks", "issues", "pulls", "releases"],
+      "interval": 300
+    }
+  ],
+  "global_interval": 300,
+  "github_token": ""
+}

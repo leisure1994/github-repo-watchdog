@@ -1,0 +1,15 @@
+[Unit]
+Description=GitHub Repo Watchdog
+After=network.target
+
+[Service]
+Type=simple
+User=%I
+WorkingDirectory=/opt/github-repo-watchdog
+ExecStart=/usr/bin/python3 /opt/github-repo-watchdog/scripts/watchdog.py
+Restart=always
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
