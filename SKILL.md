@@ -1,42 +1,79 @@
-# Skill: github-repo-watchdog
+---
+name: github-repo-watchdog
+description: Real-time GitHub repository monitoring Skill for OpenClaw. Watches stars, forks, issues, PRs, releases, and comments across multiple repos. Detects changes via GitHub API polling and pushes instant Feishu notifications. Use when tracking repository growth, community engagement, or release activity.
+---
 
-## Description
+# GitHub Repo Watchdog
 
-GitHub 仓库实时监控 Skill。通过 GitHub API 轮询监控指定仓库的 Stars、Forks、Issues、PRs、Releases、Comments，检测到变化时通过飞书消息实时推送通知。
+Real-time GitHub repository monitoring with instant Feishu notifications.
 
-## Trigger
+## What It Does
 
-当用户需要：
-- 监控 GitHub 仓库动态
-- 实时接收仓库 Stars/Issues/PRs/Releases 变化通知
-- 多仓库统一管理监控
-- 飞书接收 GitHub 仓库更新
+- **Stars** — Who starred your repo, running total
+- **Forks** — New forks count
+- **Issues** — New/closed issues with titles
+- **Pull Requests** — New/merged/closed PRs
+- **Releases** — New releases with version + notes
+- **Comments** — New issue/PR comments
 
-## Setup
+## Quick Start
 
-1. 复制配置模板：`cp assets/config.template.json memory/config.json`
-2. 编辑 `memory/config.json`，填入：
-   - 飞书机器人 Webhook URL
-   - 要监控的仓库列表
-   - 可选的 GitHub Personal Access Token
-3. 运行：`python scripts/watchdog.py`
+```bash
+# 1. Install dependencies
+pip install requests
 
-## Files
+# 2. Configure
+python scripts/setup.py
 
-| 文件 | 说明 |
-|------|------|
-| `scripts/watchdog.py` | 核心监控引擎，轮询 GitHub API |
-| `scripts/notifier.py` | 飞书通知推送模块 |
-| `scripts/setup.py` | 初始化配置向导 |
-| `memory/config.json` | 用户配置文件（从模板复制） |
-| `memory/state.json` | 持久化状态存储 |
+# 3. Start watching
+python scripts/watchdog.py
+```
 
 ## Configuration
 
-详见 README.md 中的配置说明。
+`assets/config.json`:
 
-## Runtime
+```json
+{
+  "github_token": "ghp_xxx",
+  "feishu_webhook": "https://open.feishu.cn/open-apis/bot/v2/hook/xxx",
+  "check_interval_minutes": 5,
+  "repos": [
+    {"owner": "leisure1994", "repo": "leisure-fighting"},
+    {"owner": "leisure1994", "repo": "dining-assistant-skill"}
+  ],
+  "event_types": ["stars", "forks", "issues", "pulls", "releases", "comments"]
+}
+```
 
-- Python 3.8+
-- 依赖：`requests`
-- 无外部服务依赖（除 GitHub API 和飞书 Webhook）
+## Scripts
+
+- `watchdog.py` — Core polling engine, state diff, notification trigger
+- `notifier.py` — Feishu webhook pusher with formatted messages
+- `setup.py` — Interactive config generator
+
+## State Persistence
+
+`memory/state.json` stores last-seen counts per repo:
+
+```json
+{
+  "leisure1994/leisure-fighting": {
+    "stars": 42,
+    "forks": 5,
+    "open_issues": 1,
+    "latest_release": "v1.2.0",
+    "last_check": "2026-04-23T12:00:00+08:00"
+  }
+}
+```
+
+## Feishu Notification Format
+
+> 🐙 **[leisure-fighting]** New Star ⭐  
+> @someuser just starred your repo  
+> **Total: 43 ⭐**
+
+> 🐙 **[leisure-fighting]** New Issue #3 🐛  
+> "Fix memory leak in watchdog.py"  
+> by @reporter | opened 2 min ago

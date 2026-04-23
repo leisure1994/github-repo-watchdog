@@ -1,97 +1,59 @@
-# GitHub API 参考
+# GitHub API Reference
 
-## 认证
+## Endpoints Used
 
-GitHub API 支持多种认证方式：
-
-### Personal Access Token
-```
-Authorization: token ghp_xxx
-```
-
-生成地址：https://github.com/settings/tokens
-
-## 核心接口
-
-### 仓库基本信息
+### Repo Stats
 ```
 GET /repos/{owner}/{repo}
 ```
+Returns: stargazers_count, forks_count, open_issues_count, watchers_count
 
-响应字段：
-- `stargazers_count` - Star 数量
-- `forks_count` - Fork 数量
-- `open_issues_count` - 未解决 Issue 数量
-- `watchers_count` - Watch 数量
-- `updated_at` - 最后更新时间
-
-### Issues 列表
+### Stargazers
 ```
-GET /repos/{owner}/{repo}/issues?state=open&sort=created&direction=desc
+GET /repos/{owner}/{repo}/stargazers
 ```
+Params: `per_page`, `since`
+Returns: list of users who starred
 
-参数：
-- `state` - open/closed/all
-- `sort` - created/updated/comments
-- `direction` - asc/desc
-- `per_page` - 每页数量（最大 100）
-
-### Pull Requests 列表
+### Issues
 ```
-GET /repos/{owner}/{repo}/pulls?state=open&sort=created&direction=desc
+GET /repos/{owner}/{repo}/issues
 ```
+Params: `state`, `sort`, `direction`, `since`, `per_page`
+Returns: issues + PRs (PRs have `pull_request` field)
 
-参数同 Issues。
-
-### Releases 列表
+### Releases
 ```
-GET /repos/{owner}/{repo}/releases?per_page=5
+GET /repos/{owner}/{repo}/releases
 ```
+Params: `per_page`
+Returns: releases with tag_name, name, body, html_url
 
-### 评论列表
+### Comments
 ```
-GET /repos/{owner}/{repo}/issues/comments?sort=created&direction=desc&per_page=10
+GET /repos/{owner}/{repo}/issues/comments
 ```
+Params: `sort`, `direction`, `since`, `per_page`
+Returns: issue/PR comments
 
-## 速率限制
+## Rate Limits
 
-### 未认证
-- 60 请求/小时
-- 按 IP 地址限制
+- Authenticated: 5,000 requests/hour
+- Unauthenticated: 60 requests/hour
 
-### 已认证
-- 5000 请求/小时
-- 按用户限制
+With default 5-min interval × 6 repos × 4 endpoints = ~48 requests/hour.
+Well within authenticated limits.
 
-### 检查限额
+## Auth Header
+
 ```
-GET /rate_limit
+Authorization: token ghp_xxx
+Accept: application/vnd.github.v3+json
+User-Agent: github-repo-watchdog/1.0
 ```
 
-响应：
-```json
-{
-  "resources": {
-    "core": {
-      "limit": 5000,
-      "remaining": 4999,
-      "reset": 1372700873
-    }
-  }
-}
-```
+## Token Scope
 
-## 状态码
+Required: `public_repo` (for public repos) or `repo` (for private repos)
 
-| 状态码 | 含义 |
-|--------|------|
-| 200 | 成功 |
-| 401 | 认证失败 |
-| 403 | 限额已满或无权限 |
-| 404 | 仓库不存在 |
-| 422 | 参数错误 |
-
-## 参考文档
-
-- [GitHub REST API 文档](https://docs.github.com/en/rest)
-- [速率限制指南](https://docs.github.com/en/rest/overview/rate-limits-for-the-rest-api)
+Generate at: https://github.com/settings/tokens

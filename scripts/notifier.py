@@ -1,148 +1,124 @@
 #!/usr/bin/env python3
 """
-GitHub Repo Watchdog - 飞书通知推送模块
-
-功能：
-- 构造飞书消息卡片
-- 调用飞书 Webhook 推送通知
+Feishu Webhook Notifier
+Pushes formatted messages to Feishu group/individual via webhook.
 """
 
 import json
 import requests
 
 
-def send_feishu_notification(webhook_url, change):
-    """
-    发送飞书通知
-    
-    webhook_url: 飞书机器人 Webhook URL
-    change: 变化信息字典
-    """
-    repo = change.get("repo", "未知仓库")
-    msg_type = change.get("type", "unknown")
-    message = change.get("message", "")
-    url = change.get("url", "")
-    
-    # 构造标题
-    emoji_map = {
-        "stars": "⭐",
-        "forks": "🍴",
-        "issues": "🐛",
-        "new_issue": "🐛",
-        "pulls": "🔀",
-        "new_pull": "🔀",
-        "releases": "🚀",
-        "new_release": "🚀",
-        "comments": "💬",
-        "new_comment": "💬"
-    }
-    emoji = emoji_map.get(msg_type, "📢")
-    
-    # 构造内容
-    content = f"**🐙 [{repo}]**\n\n{emoji} {message}"
-    
-    if url:
-        content += f"\n\n[查看详情]({url})"
-    
-    # 飞书卡片消息
-    card = {
-        "msg_type": "interactive",
-        "card": {
-            "config": {
-                "wide_screen_mode": True
-            },
-            "header": {
-                "title": {
-                    "tag": "plain_text",
-                    "content": f"🐙 GitHub 仓库更新"
-                },
-                "template": "blue"
-            },
-            "elements": [
-                {
-                    "tag": "div",
-                    "text": {
-                        "tag": "lark_md",
-                        "content": content
-                    }
-                }
-            ]
-        }
-    }
-    
-    # 发送请求
-    try:
-        resp = requests.post(
-            webhook_url,
-            json=card,
-            headers={"Content-Type": "application/json"},
-            timeout=10
-        )
-        
-        if resp.status_code == 200:
-            result = resp.json()
-            if result.get("code") == 0:
-                print(f"  [通知] 飞书推送成功")
-                return True
-            else:
-                print(f"  [错误] 飞书返回错误: {result}")
-                return False
-        else:
-            print(f"  [错误] 飞书 HTTP {resp.status_code}: {resp.text}")
+class FeishuNotifier:
+    def __init__(self, webhook_url):
+        self.webhook_url = webhook_url
+        self.enabled = bool(webhook_url and webhook_url.startswith("http"))
+
+    def send(self, text, title=None):
+        """Send a plain text message to Feishu."""
+        if not self.enabled:
+            print(f"[NOTIFY-SKIPPED] No webhook configured")
+            print(f"  Message: {text[:100]}...")
             return False
-            
-    except Exception as e:
-        print(f"  [错误] 推送异常: {e}")
-        return False
 
-
-def send_text_notification(webhook_url, text):
-    """
-    发送纯文本通知（备用）
-    
-    webhook_url: 飞书机器人 Webhook URL
-    text: 文本内容
-    """
-    payload = {
-        "msg_type": "text",
-        "content": {
-            "text": text
+        payload = {
+            "msg_type": "text",
+            "content": {
+                "text": text
+            }
         }
-    }
-    
-    try:
-        resp = requests.post(
-            webhook_url,
-            json=payload,
-            headers={"Content-Type": "application/json"},
-            timeout=10
-        )
-        return resp.status_code == 200
-    except Exception as e:
-        print(f"[错误] 文本推送异常: {e}")
-        return False
 
+        if title:
+            # Rich card format
+            payload = {
+                "msg_type": "interactive",
+                "card": {
+                    "header": {
+                        "title": {
+                            "tag": "plain_text",
+                            "content": title
+                        },
+                        "template": "blue"
+                    },
+                    "elements": [
+                        {
+                            "tag": "div",
+                            "text": {
+                                "tag": "lark_md",
+                                "content": text
+                            }
+                        }
+                    ]
+                }
+            }
 
-def test_webhook(webhook_url):
-    """测试 Webhook 是否可用"""
-    test_msg = {
-        "msg_type": "text",
-        "content": {
-            "text": "🐙 GitHub Repo Watchdog 测试消息\nWebhook 配置正确！"
+        try:
+            r = requests.post(
+                self.webhook_url,
+                json=payload,
+                headers={"Content-Type": "application/json"},
+                timeout=15
+            )
+            if r.status_code == 200:
+                result = r.json()
+                if result.get("code") == 0:
+                    print(f"[NOTIFY-OK] Feishu message sent")
+                    return True
+                else:
+                    print(f"[NOTIFY-FAIL] Feishu error: {result}")
+                    return False
+            else:
+                print(f"[NOTIFY-FAIL] HTTP {r.status_code}: {r.text[:200]}")
+                return False
+        except Exception as e:
+            print(f"[NOTIFY-ERROR] {e}")
+            return False
+
+    def send_markdown(self, title, content):
+        """Send an interactive card with markdown content."""
+        if not self.enabled:
+            print(f"[NOTIFY-SKIPPED] No webhook configured")
+            return False
+
+        payload = {
+            "msg_type": "interactive",
+            "card": {
+                "header": {
+                    "title": {
+                        "tag": "plain_text",
+                        "content": title
+                    },
+                    "template": "blue"
+                },
+                "elements": [
+                    {
+                        "tag": "div",
+                        "text": {
+                            "tag": "lark_md",
+                            "content": content
+                        }
+                    }
+                ]
+            }
         }
-    }
-    
-    try:
-        resp = requests.post(
-            webhook_url,
-            json=test_msg,
-            headers={"Content-Type": "application/json"},
-            timeout=10
-        )
-        
-        if resp.status_code == 200:
-            result = resp.json()
-            return result.get("code") == 0
-        return False
-    except Exception:
-        return False
+
+        try:
+            r = requests.post(
+                self.webhook_url,
+                json=payload,
+                headers={"Content-Type": "application/json"},
+                timeout=15
+            )
+            if r.status_code == 200:
+                result = r.json()
+                if result.get("code") == 0:
+                    print(f"[NOTIFY-OK] Feishu card sent")
+                    return True
+                else:
+                    print(f"[NOTIFY-FAIL] Feishu error: {result}")
+                    return False
+            else:
+                print(f"[NOTIFY-FAIL] HTTP {r.status_code}")
+                return False
+        except Exception as e:
+            print(f"[NOTIFY-ERROR] {e}")
+            return False

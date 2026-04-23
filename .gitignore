@@ -4,26 +4,16 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
-venv/
 env/
+venv/
 ENV/
+.venv
+
+# Config (user-specific, should not be committed)
+assets/config.json
+
+# State (runtime-generated)
+memory/state.json
 
 # IDE
 .vscode/
@@ -31,13 +21,6 @@ ENV/
 *.swp
 *.swo
 *~
-
-# Logs
-*.log
-watchdog.log
-
-# Config (user-specific)
-memory/config.json
 
 # OS
 .DS_Store

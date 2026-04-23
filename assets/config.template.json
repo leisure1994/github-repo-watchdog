@@ -1,13 +1,14 @@
 {
-  "feishu_webhook": "https://open.feishu.cn/open-apis/bot/v2/hook/YOUR_WEBHOOK_TOKEN",
+  "github_token": "ghp_your_github_personal_access_token_here",
+  "feishu_webhook": "https://open.feishu.cn/open-apis/bot/v2/hook/your_webhook_token_here",
+  "check_interval_minutes": 5,
   "repos": [
     {
-      "owner": "owner-name",
-      "repo": "repo-name",
-      "event_types": ["stars", "forks", "issues", "pulls", "releases"],
-      "interval": 300
+      "owner": "leisure1994",
+      "repo": "leisure-fighting",
+      "alias": "主仓库"
     }
   ],
-  "global_interval": 300,
-  "github_token": ""
+  "event_types": ["stars", "forks", "issues", "pulls", "releases", "comments"],
+  "notify_on_first_run": false
 }
